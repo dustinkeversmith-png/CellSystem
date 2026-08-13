@@ -1,0 +1,7 @@
+class CellMembrane {
+
+
+    // Receptor[] receptors
+     
+
+};

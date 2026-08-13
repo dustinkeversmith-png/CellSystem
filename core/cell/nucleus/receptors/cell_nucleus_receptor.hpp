@@ -1,0 +1,6 @@
+
+class CellNucleusReceptor {
+
+    //CellNucleusReceptorConfiguration configuration;
+
+};

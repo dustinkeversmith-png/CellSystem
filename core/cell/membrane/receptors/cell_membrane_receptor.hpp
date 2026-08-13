@@ -1,0 +1,7 @@
+
+
+class CellMembraneReceptor {
+
+    //CellMembraneReceptorConfiguration configuration;
+
+};
