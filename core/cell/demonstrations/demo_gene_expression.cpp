@@ -27,8 +27,11 @@ int main() {
     // 1. Initial State: Undifferentiated Progenitor Supporting Cell
     Cell cell("Progenitor Sensory Epithelial Cell", UVPoint(0.5f, 0.5f));
     cell.attach(std::make_shared<SmoothApicalSurface>("Smooth Cuticular Apical Surface"));
-    cell.attach(std::make_shared<CellLateralSurface>(CellLateralSurface::LateralSpecialization::StandardJunctional, "Lateral Wall"));
-    cell.attach(std::make_shared<CellBasolateralSurface>(CellBasolateralSurface::BasalSpecialization::NonInnervatedBasement, "Basal Footplate"));
+    cell.attach(std::make_shared<CellLateralSurface>("Lateral Wall"));
+    
+    auto basal_anchor = std::make_shared<CellBasolateralSurface>("Basal Footplate");
+    basal_anchor->withNonInnervatedAnchor();
+    cell.attach(basal_anchor);
     cell.setNerveConnection(std::make_shared<UninnervatedConnection>());
 
     std::cout << "Initial Cell State:\n";
@@ -44,7 +47,9 @@ int main() {
     std::cout << "  -> Atoh1 binds to E-box promoter motifs, inducing sensory stereocilia & hair cell differentiation\n";
 
     // Differentiation: Adding apical stereocilia patch
-    cell.attach(SteriociliaPatch(18, 0.9f, 1.2f, 4.5f));
+    auto sensory_apical = std::make_shared<CellApicalSurface>("Differentiated Apical Hair Surface");
+    sensory_apical->attach(SteriociliaPatch(18, 0.9f, 1.2f, 4.5f));
+    cell.addSurface(sensory_apical);
     std::cout << "  -> Apical Phenotypic Remodeling: Differentiated " << cell.getTotalHairCount() << " stereocilia bundles with MET channels!\n";
 
     // 3. Upregulating Prestin (SLC26A5) Gene Expression for Outer Hair Cell Motility
@@ -53,7 +58,8 @@ int main() {
     std::cout << "  -> Transcribed & Translated " << prestin_motors.size() << " Prestin electromotile motor proteins\n";
 
     // Insert prestin motors into lateral membrane
-    auto prestin_wall = std::make_shared<CellLateralSurface>(CellLateralSurface::LateralSpecialization::ElectromotilePrestinWall, "Prestin-Dense Lateral Wall");
+    auto prestin_wall = std::make_shared<CellLateralSurface>("Prestin-Dense Lateral Wall");
+    prestin_wall->withElectromotileMotors(10000.0f);
     cell.addSurface(prestin_wall);
     std::cout << "  -> Lateral Phenotypic Remodeling: Integrated prestin motors into lateral plasma membrane\n";
 
@@ -62,9 +68,10 @@ int main() {
     auto otof_proteins = cell.expressGene("OTOF", 1.8f);
     std::cout << "  -> Synthesized " << otof_proteins.size() << " Otoferlin calcium sensor proteins\n";
 
-    auto basal_synapse = std::make_shared<CellBasolateralSurface>(CellBasolateralSurface::BasalSpecialization::RibbonSynapseActiveZone, "Presynaptic Ribbon Active Zone");
+    auto basal_synapse = std::make_shared<CellBasolateralSurface>("Presynaptic Ribbon Active Zone");
+    basal_synapse->withRibbonSynapse();
     cell.addSurface(basal_synapse);
-    cell.setNerveConnection(std::make_shared<TypeIAfferentNerve>());
+    cell.addNerveConnection("afferent", std::make_shared<TypeIAfferentNerve>());
     std::cout << "  -> Basal Phenotypic Remodeling: Assembled presynaptic ribbon active zone and Type-I afferent innervation\n";
 
     // 5. Functional Verification of Differentiated Cell

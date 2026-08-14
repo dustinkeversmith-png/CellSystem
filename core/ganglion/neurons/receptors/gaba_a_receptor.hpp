@@ -20,3 +20,5 @@ public:
         bound_fraction_ = std::clamp(gaba_uM / (ec50_uM_ + gaba_uM), 0.0f, 1.0f);
     }
 };
+
+using GABA_A_Receptor = GABAAReceptor;

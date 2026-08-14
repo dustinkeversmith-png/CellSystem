@@ -24,9 +24,14 @@ int main() {
     std::cout << "  stored energy to remodel cytoskeletal actin density and somatic cell dimensions.\n\n";
 
     Cell cell("Metabolically Responsive Outer Hair Cell", UVPoint(0.5f, 0.5f));
-    cell.attach(std::make_shared<CellApicalSurface>("Apical Stereocilia Patch"));
-    cell.attach(SteriociliaPatch(20, 1.0f, 1.2f, 5.0f));
-    cell.attach(std::make_shared<CellLateralSurface>(CellLateralSurface::LateralSpecialization::ElectromotilePrestinWall, "Prestin Lateral Wall"));
+    
+    auto apical = std::make_shared<CellApicalSurface>("Apical Stereocilia Patch");
+    apical->attach(SteriociliaPatch(20, 1.0f, 1.2f, 5.0f));
+    cell.attach(apical);
+
+    auto lateral = std::make_shared<CellLateralSurface>("Prestin Lateral Wall");
+    lateral->withElectromotileMotors(10000.0f);
+    cell.attach(lateral);
 
     std::cout << "1. Initial Bioenergetic & Structural Baselines:\n";
     std::cout << "  - ATP Pool: " << cell.getATPPool_uM() << " uM\n";

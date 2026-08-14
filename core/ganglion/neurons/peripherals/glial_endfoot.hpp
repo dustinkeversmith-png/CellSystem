@@ -1,5 +1,6 @@
 #pragma once
 #include "peripheral_base.hpp"
+#include <string>
 
 /**
  * @brief Astrocyte Perivascular End-Foot contacting blood-brain barrier (BBB) capillaries
@@ -7,6 +8,7 @@
  */
 class GlialEndfoot : public PeripheralProcessBase {
 private:
+    std::string target_structure_{"Cerebral Capillary"};
     float potassium_buffered_mM_{0.0f};
     float glutamate_cleared_uM_{0.0f};
     bool contacting_blood_vessel_{true};
@@ -15,6 +17,9 @@ public:
     GlialEndfoot() : PeripheralProcessBase("Astrocyte Perivascular End-Foot", 80.0f, 4.0f) {}
     explicit GlialEndfoot(const std::string& name, bool is_vessel = true)
         : PeripheralProcessBase(name, 80.0f, 4.0f), contacting_blood_vessel_(is_vessel) {}
+
+    GlialEndfoot(const std::string& name, const std::string& target, float length_um = 80.0f, float diameter_um = 4.0f)
+        : PeripheralProcessBase(name, length_um, diameter_um), target_structure_(target), contacting_blood_vessel_(true) {}
 
     /**
      * @brief Spatial K+ buffering: Astrocytes uptake high extracellular K+ during neuronal firing
@@ -42,4 +47,5 @@ public:
     float getPotassiumBuffered() const { return potassium_buffered_mM_; }
     float getGlutamateCleared() const { return glutamate_cleared_uM_; }
     bool isContactingBloodVessel() const { return contacting_blood_vessel_; }
+    const std::string& getTargetStructure() const { return target_structure_; }
 };

@@ -36,23 +36,21 @@ public:
             // Half are Type-I (calyx), half are Type-II (bouton)
             bool is_type_i = (i % 2 == 0);
 
-            Cell cell = CellBuilder()
-                .named(name_ + " Hair Cell (" + std::to_string(i) + ")")
-                .withPosition(u, v)
-                .withApicalHairSurface("Apical Kinocilium & Stereocilia Bundle", UVBounds(u - 0.03f, 0.85f, u + 0.03f, 1.0f), 20, 1.2f, 1.1f, 4.5f)
-                .withLateralSurface(CellLateralSurface::LateralSpecialization::StandardJunctional, "Lateral Junctional Membrane", UVBounds(u - 0.03f, 0.15f, u + 0.03f, 0.85f))
-                .withBasalSurface(
-                    is_type_i ? CellBasolateralSurface::BasalSpecialization::CalyxEnvelopedZone : CellBasolateralSurface::BasalSpecialization::RibbonSynapseActiveZone,
-                    is_type_i ? "Basal Calyx Envelope" : "Basal Synaptic Ribbon Active Zone",
-                    UVBounds(u - 0.03f, 0.0f, u + 0.03f, 0.15f)
-                )
-                .withNerveConnection(
-                    is_type_i ? std::static_pointer_cast<NerveConnection>(std::make_shared<VestibularCalyxNerve>())
-                              : std::static_pointer_cast<NerveConnection>(std::make_shared<TypeIAfferentNerve>())
-                )
-                .build();
+            CellBuilder builder;
+            builder.named(name_ + " Hair Cell (" + std::to_string(i) + ")")
+                   .withPosition(u, v)
+                   .withApicalHairSurface("Apical Kinocilium & Stereocilia Bundle", UVBounds(u - 0.03f, 0.85f, u + 0.03f, 1.0f), 20, 1.2f, 1.1f, 4.5f)
+                   .withLateralSurface("Lateral Junctional Membrane", UVBounds(u - 0.03f, 0.15f, u + 0.03f, 0.85f));
 
-            hair_cells_.push_back(cell);
+            if (is_type_i) {
+                builder.withCalyxSynapse("Basal Calyx Envelope", UVBounds(u - 0.03f, 0.0f, u + 0.03f, 0.15f))
+                       .withNerveConnection(std::make_shared<VestibularCalyxNerve>());
+            } else {
+                builder.withRibbonSynapse("Basal Synaptic Ribbon Active Zone", UVBounds(u - 0.03f, 0.0f, u + 0.03f, 0.15f))
+                       .withNerveConnection(std::make_shared<TypeIAfferentNerve>());
+            }
+
+            hair_cells_.push_back(builder.build());
         }
     }
 

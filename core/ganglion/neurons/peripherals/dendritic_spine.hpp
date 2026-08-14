@@ -1,5 +1,6 @@
 #pragma once
 #include "peripheral_base.hpp"
+#include <string>
 
 /**
  * @brief Dendritic Spine (Mushroom, Thin, Stubby): Small micro-protrusion receiving individual synaptic inputs.
@@ -15,6 +16,9 @@ private:
 public:
     DendriticSpine() : PeripheralProcessBase("Mushroom Dendritic Spine", 1.5f, 0.4f) {}
     explicit DendriticSpine(SpineType type, const std::string& name = "Dendritic Spine")
+        : PeripheralProcessBase(name, 1.5f, 0.4f), type_(type) {}
+
+    DendriticSpine(const std::string& name, SpineType type = SpineType::Mushroom)
         : PeripheralProcessBase(name, 1.5f, 0.4f), type_(type) {}
 
     SpineType getSpineType() const { return type_; }

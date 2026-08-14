@@ -4,8 +4,7 @@
 #include <string>
 #include <memory>
 
-#include "ganglion/neurons/astrocyte.hpp"
-#include "ganglion/neurons/peripherals/glial_endfoot.hpp"
+#include "ganglion/neurons/builder/neuron_builder.hpp"
 
 void printHeader(const std::string& title) {
     std::cout << "\n" << std::string(92, '=') << "\n";
@@ -17,34 +16,46 @@ int main() {
     printHeader("DEMONSTRATION: ASTROCYTE MACROGLIA (TRIPARTITE SYNAPSE & BBB END-FEET)");
 
     std::cout << "Description:\n";
-    std::cout << "  Demonstrates a star-shaped protoplasmic astrocyte with perivascular end-feet contacting\n";
-    std::cout << "  cerebral blood capillaries (Blood-Brain Barrier) and perisynaptic processes ensheathing\n";
-    std::cout << "  neuronal synapses for extracellular K+ spatial buffering, glutamate clearance, and Ca2+ signaling.\n\n";
+    std::cout << "  Demonstrates a star-shaped protoplasmic astrocyte built via NeuronBuilder\n";
+    std::cout << "  with perivascular end-feet contacting cerebral blood capillaries (Blood-Brain Barrier)\n";
+    std::cout << "  and perisynaptic processes ensheathing neuronal synapses for extracellular K+ spatial buffering,\n";
+    std::cout << "  glutamate clearance, and Ca2+ signaling.\n\n";
 
-    Astrocyte astrocyte("Protoplasmic Cortical Astrocyte", UVPoint(0.5f, 0.5f));
+    // Build Protoplasmic Astrocyte with 5 radiating glial end-feet / processes and no axon
+    std::shared_ptr<NeuronBase> astrocyte = NeuronBuilder()
+        .named("Protoplasmic Cortical Astrocyte")
+        .withType("Astrocyte")
+        .withRole("homeostatic_macroglia")
+        .withPosition(0.50f, 0.50f)
+        .withGlialEndfoot("Cerebral Blood Capillary (BBB)", 60.0f, 6.0f)
+        .withGlialEndfoot("Tripartite Synapse Cleft A", 45.0f, 3.5f)
+        .withGlialEndfoot("Tripartite Synapse Cleft B", 45.0f, 3.5f)
+        .withGlialEndfoot("Perisynaptic Envelope", 50.0f, 4.0f)
+        .withGlialEndfoot("Pial Surface Glial Limitans", 80.0f, 7.0f)
+        .withoutAxon()
+        .buildShared();
 
     std::cout << "1. Structural Architecture:\n";
-    std::cout << "  - Glial Class: " << astrocyte.getNeuronClassName() << "\n";
-    std::cout << "  - Radiating Processes: " << astrocyte.getPeripheralCount() << " glial tentacles & end-feet\n";
-    std::cout << "  - Axon: None (Non-spiking homeostatic macroglial cell)\n";
+    std::cout << "  - Glial Name: " << astrocyte->getName() << "\n";
+    std::cout << "  - Glial Type: " << astrocyte->getNeuronType() << " | Role: " << astrocyte->getNeuronRole() << "\n";
+    std::cout << "  - Radiating Processes: " << astrocyte->getPeripheralCount() << " glial tentacles & end-feet\n";
+    std::cout << "  - Axon: " << (astrocyte->getAxon() ? astrocyte->getAxon()->getName() : "None (Non-spiking homeostatic macroglial cell)") << "\n";
 
     std::cout << "\n2. High-Frequency Neuronal Firing -> Extracellular Potassium Elevation ([K+]o = 8.5 mM):\n";
-    astrocyte.bufferExtracellularPotassium(8.5f);
+    float baseline_ko = 3.0f;
+    float elevated_ko = 8.5f;
+    float buffered = astrocyte->bufferExtracellularPotassium(elevated_ko);
 
-    std::cout << "  - Baseline Extracellular [K+]o: 3.0 mM\n";
-    std::cout << "  - Elevated [K+]o during Seizure/Spike Burst: 8.5 mM\n";
-    std::cout << "  - Astrocyte Spatial K+ Buffered: " << astrocyte.getTotalPotassiumBuffered() << " mM\n";
+    std::cout << "  - Baseline Extracellular [K+]o: " << baseline_ko << " mM\n";
+    std::cout << "  - Elevated [K+]o during Seizure/Spike Burst: " << elevated_ko << " mM\n";
+    std::cout << "  - Astrocyte Spatial K+ Buffered: " << buffered << " mM\n";
     std::cout << "  - Result: Protects neighboring neurons from excitotoxic depolarization!\n";
 
     std::cout << "\n3. Tripartite Synaptic Glutamate Clearance & Calcium Wave Signaling:\n";
-    auto endfoot = std::dynamic_pointer_cast<GlialEndfoot>(astrocyte.getPeripherals()[0]);
-    if (endfoot) {
-        endfoot->uptakeGlutamate(500.0f);
-        std::cout << "  - Synaptic Cleft Glutamate Cleared via GLT-1: " << endfoot->getGlutamateCleared() << " uM\n";
-    }
+    float cleared_glu = astrocyte->clearSynapticGlutamate(450.0f);
 
-    astrocyte.propagateCalciumWave(15.0f);
-    std::cout << "  - Intracellular Calcium Wave Amplitude: " << astrocyte.getCalciumWave() << " uM Ca2+\n";
+    std::cout << "  - Synaptic Cleft Glutamate Cleared via GLT-1: " << cleared_glu << " uM\n";
+    std::cout << "  - Intracellular Calcium Wave Amplitude: " << astrocyte->getIntracellularCalcium() << " uM Ca2+\n";
     std::cout << "  - Triggers release of gliotransmitters (D-serine, ATP) to modulate synaptic plasticity!\n";
 
     printHeader("ASTROCYTE DEMONSTRATION COMPLETE");

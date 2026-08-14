@@ -1,6 +1,8 @@
 #pragma once
 #include "peripheral_base.hpp"
 #include "ganglion/neurons/receptors/purinergic_receptor.hpp"
+#include <string>
+#include <memory>
 
 /**
  * @brief Microglial Ramified Surveillance Tentacle / Lamellipodium:
@@ -17,8 +19,8 @@ public:
         addReceptor(std::make_shared<PurinergicReceptor>());
     }
 
-    explicit MicroglialTentacle(const std::string& name)
-        : PeripheralProcessBase(name, 50.0f, 1.2f) {
+    explicit MicroglialTentacle(const std::string& name, float length_um = 50.0f, float diameter_um = 1.2f)
+        : PeripheralProcessBase(name, length_um, diameter_um) {
         addReceptor(std::make_shared<PurinergicReceptor>());
     }
 

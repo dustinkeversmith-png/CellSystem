@@ -23,7 +23,7 @@ public:
     void collectSpikes(const SpiralGanglion& ganglion) {
         int step_spikes = 0;
         for (const auto& neuron : ganglion.getNeurons()) {
-            if (neuron.getAxon().didFireThisStep()) {
+            if (neuron && neuron->getAxon() && neuron->getAxon()->didFireThisStep()) {
                 step_spikes++;
             }
         }

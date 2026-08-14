@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "cell-system-rendering-frontend",
+  "version-string": "1.0.0",
+  "description": "Interactive OpenGL 3D Visualizer for Cellular Surfaces and Stereocilia Projections",
+  "dependencies": [
+    "glfw3",
+    "glad",
+    "glm"
+  ]
+}

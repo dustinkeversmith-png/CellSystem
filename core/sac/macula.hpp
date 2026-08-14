@@ -36,23 +36,21 @@ public:
             float v = 0.5f;
             bool is_type_i = (i % 2 == 0);
 
-            Cell cell = CellBuilder()
-                .named(name_ + " Hair Cell (" + std::to_string(i) + ")")
-                .withPosition(u, v)
-                .withApicalHairSurface("Apical Otolithic Hair Bundle", UVBounds(u - 0.03f, 0.85f, u + 0.03f, 1.0f), 18, 1.1f, 1.0f, 4.2f)
-                .withLateralSurface(CellLateralSurface::LateralSpecialization::StandardJunctional, "Lateral Junctional Wall", UVBounds(u - 0.03f, 0.15f, u + 0.03f, 0.85f))
-                .withBasalSurface(
-                    is_type_i ? CellBasolateralSurface::BasalSpecialization::CalyxEnvelopedZone : CellBasolateralSurface::BasalSpecialization::RibbonSynapseActiveZone,
-                    is_type_i ? "Basal Otolithic Calyx Envelope" : "Basal Otolithic Ribbon Zone",
-                    UVBounds(u - 0.03f, 0.0f, u + 0.03f, 0.15f)
-                )
-                .withNerveConnection(
-                    is_type_i ? std::static_pointer_cast<NerveConnection>(std::make_shared<VestibularCalyxNerve>())
-                              : std::static_pointer_cast<NerveConnection>(std::make_shared<TypeIAfferentNerve>())
-                )
-                .build();
+            CellBuilder builder;
+            builder.named(name_ + " Hair Cell (" + std::to_string(i) + ")")
+                   .withPosition(u, v)
+                   .withApicalHairSurface("Apical Otolithic Hair Bundle", UVBounds(u - 0.03f, 0.85f, u + 0.03f, 1.0f), 18, 1.1f, 1.0f, 4.2f)
+                   .withLateralSurface("Lateral Junctional Wall", UVBounds(u - 0.03f, 0.15f, u + 0.03f, 0.85f));
 
-            hair_cells_.push_back(cell);
+            if (is_type_i) {
+                builder.withCalyxSynapse("Basal Otolithic Calyx Envelope", UVBounds(u - 0.03f, 0.0f, u + 0.03f, 0.15f))
+                       .withNerveConnection(std::make_shared<VestibularCalyxNerve>());
+            } else {
+                builder.withRibbonSynapse("Basal Otolithic Ribbon Zone", UVBounds(u - 0.03f, 0.0f, u + 0.03f, 0.15f))
+                       .withNerveConnection(std::make_shared<TypeIAfferentNerve>());
+            }
+
+            hair_cells_.push_back(builder.build());
         }
     }
 

@@ -1,0 +1,28 @@
+{
+  "cmake.sourceDirectory": "${workspaceFolder}/rendering",
+  "cmake.buildDirectory": "${workspaceFolder}/rendering/build",
+  "cmake.configureSettings": {
+    "CMAKE_TOOLCHAIN_FILE": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake"
+  },
+  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.cStandard": "c17",
+  "C_Cpp.default.includePath": [
+    "${workspaceFolder}/core",
+    "${workspaceFolder}/ear",
+    "${workspaceFolder}/movement",
+    "${workspaceFolder}/rendering",
+    "${workspaceFolder}/rendering/framework",
+    "C:/vcpkg/installed/x64-windows/include"
+  ],
+  "files.associations": {
+    "*.hpp": "cpp",
+    "*.cpp": "cpp",
+    "iostream": "cpp",
+    "vector": "cpp",
+    "string": "cpp",
+    "memory": "cpp",
+    "cmath": "cpp",
+    "algorithm": "cpp"
+  }
+}

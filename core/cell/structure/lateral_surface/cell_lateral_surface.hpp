@@ -1,57 +1,52 @@
 #pragma once
 #include "cell/structure/cell_structural_component.hpp"
+#include "cell/structure/lateral_surface/prestin_motor_attachment.hpp"
 #include <cmath>
 #include <algorithm>
+#include <string>
+#include <memory>
 
 /**
- * @brief Lateral surface of a cell (can model electromotility, phalangeal support, or intercellular junctions).
+ * @brief Generic Lateral Surface of a cell.
+ * Automatically delegates electromotility, junctional adhesion, and support functions
+ * to its attached structural components (e.g. PrestinMotorAttachment).
  */
 class CellLateralSurface : public CellStructuralComponent {
 public:
-    enum class LateralSpecialization {
-        StandardJunctional,      // Intercellular tight junctions & gap junctions
-        PhalangealSupportStalk,  // Rigid microtubule stalk supporting neighboring hair cell reticular lamina
-        ElectromotilePrestinWall,// Dense array of prestin motor proteins driving somatic electromotility
-        MicrovillousAbsorptive   // Dense microvilli for fluid/ion homeostasis
-    };
-
-private:
-    LateralSpecialization specialization_{LateralSpecialization::StandardJunctional};
-    float prestin_motor_density_{0.0f}; // Motor proteins per um^2 (up to ~30,000 in OHCs)
-    float mechanical_strain_nm_{0.0f};  // Mechanical length change from voltage
-
-public:
-    CellLateralSurface()
-        : CellStructuralComponent("Standard Lateral Surface", UVBounds(0.0f, 0.2f, 1.0f, 0.8f)) {}
-
-    explicit CellLateralSurface(
-        LateralSpecialization spec, 
-        const std::string& name = "Specialized Lateral Surface",
-        const UVBounds& bounds = UVBounds(0.0f, 0.2f, 1.0f, 0.8f)
-    ) : CellStructuralComponent(name, bounds), specialization_(spec) {
-        if (spec == LateralSpecialization::ElectromotilePrestinWall) {
-            prestin_motor_density_ = 10000.0f;
-        }
+    CellLateralSurface(
+        const std::string& name = "Standard Lateral Surface",
+        const UVBounds& bounds = UVBounds(0.0f, 0.2f, 1.0f, 0.8f),
+        const std::string& role = "lateral_junctional"
+    ) : CellStructuralComponent(name, bounds, role) {
+        attributes_.setCategory("lateral_surface");
     }
-
-    bool hasHairs() const override { return false; }
-    size_t getHairCount() const override { return 0; }
 
     /**
-     * @brief Evaluates electromotile contraction/expansion driven by membrane potential
+     * @brief Attach a prestin motor array to confer electromotility
      */
-    void updateElectromotility(float membrane_potential_mV) {
-        if (specialization_ == LateralSpecialization::ElectromotilePrestinWall) {
-            // Hyperpolarization elongates cell, depolarization contracts cell (~20 nm / mV)
-            mechanical_strain_nm_ = (membrane_potential_mV - (-70.0f)) * 0.5f;
+    void withElectromotileMotors(float density = 10000.0f) {
+        attributes_.setRole("lateral_electromotile");
+        attributes_.addTag("prestin");
+        attach("prestin_motor", "prestin_array", std::make_shared<PrestinMotorAttachment>(density));
+    }
+
+    float getPrestinDensity() const {
+        auto p = getAttachment("prestin_motor", "prestin_array");
+        if (!p) {
+            auto group = getAttachmentsOfType("prestin_motor");
+            if (group && !group->empty()) p = group->begin()->second;
+        }
+        auto prestin = std::dynamic_pointer_cast<PrestinMotorAttachment>(p);
+        return prestin ? prestin->getMotorDensity() : 0.0f;
+    }
+
+    void setPrestinDensity(float density) {
+        auto p = getAttachment("prestin_motor", "prestin_array");
+        if (p) {
+            auto prestin = std::dynamic_pointer_cast<PrestinMotorAttachment>(p);
+            if (prestin) prestin->setMotorDensity(density);
+        } else if (density > 0.0f) {
+            withElectromotileMotors(density);
         }
     }
-
-    void reset() override {
-        mechanical_strain_nm_ = 0.0f;
-    }
-
-    LateralSpecialization getSpecialization() const { return specialization_; }
-    float getMechanicalStrain_nm() const { return mechanical_strain_nm_; }
-    float getPrestinDensity() const { return prestin_motor_density_; }
 };

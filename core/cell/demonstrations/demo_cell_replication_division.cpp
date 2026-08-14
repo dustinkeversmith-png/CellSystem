@@ -25,10 +25,19 @@ int main() {
 
     // 1. Parent Cell in Interphase (G1)
     Cell parent_cell("Parent Sensory Stem Cell", UVPoint(0.40f, 0.50f));
-    parent_cell.attach(std::make_shared<CellApicalSurface>("Apical Transduction Surface"));
-    parent_cell.attach(SteriociliaPatch(16, 0.9f, 1.1f, 4.0f));
-    parent_cell.attach(std::make_shared<CellLateralSurface>(CellLateralSurface::LateralSpecialization::StandardJunctional, "Lateral Plasma Wall"));
-    parent_cell.attach(std::make_shared<CellBasolateralSurface>(CellBasolateralSurface::BasalSpecialization::RibbonSynapseActiveZone, "Basal Synaptic Active Zone"));
+
+    // Attach stereocilia patch to an apical surface first, then attach the surface to the cell
+    auto apical_surface = std::make_shared<CellApicalSurface>("Apical Transduction Surface");
+    apical_surface->attach(SteriociliaPatch(16, 0.9f, 1.1f, 4.0f));
+    parent_cell.attach(apical_surface);
+
+    auto lateral_surface = std::make_shared<CellLateralSurface>("Lateral Plasma Wall");
+    parent_cell.attach(lateral_surface);
+
+    auto basal_surface = std::make_shared<CellBasolateralSurface>("Basal Synaptic Active Zone");
+    basal_surface->withRibbonSynapse();
+    parent_cell.attach(basal_surface);
+
     parent_cell.setNerveConnection(std::make_shared<TypeIAfferentNerve>());
 
     std::cout << "1. Parent Cell (G1 Interphase):\n";
@@ -40,6 +49,7 @@ int main() {
     std::cout << "  - Stereocilia Hair Count: " << parent_cell.getTotalHairCount() << " cilia\n";
     std::cout << "  - ATP Energy Pool: " << parent_cell.getATPPool_uM() << " uM\n";
 
+    // 2. S-Phase & G2 Mitotic Preparation
     std::cout << "\n2. S-Phase & G2 Mitotic Preparation:\n";
     std::cout << "  - Replicating DNA double helix via DNA Polymerase delta/epsilon...\n";
     std::cout << "  - Stimulating mitochondrial biogenesis and ribosomal expansion...\n";
@@ -47,6 +57,7 @@ int main() {
     parent_cell.getNucleus().triggerMitochondrialBiogenesis();
     std::cout << "  - Pre-mitotic Mitochondria Network: " << parent_cell.getNucleus().getMitochondriaNetwork().size() << " organelles\n";
 
+    // 3. Mitosis & Cytokinesis Execution
     std::cout << "\n3. Mitosis & Cytokinesis Execution:\n";
     std::cout << "  - Prophase: CDK1/Cyclin B phosphorylates nuclear lamins -> Nuclear envelope breakdown\n";
     std::cout << "  - Metaphase/Anaphase: Kinetochores align and sister chromatids segregate to opposite poles\n";

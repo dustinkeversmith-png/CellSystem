@@ -4,7 +4,7 @@
 #include <iostream>
 #include "nerve/axon/axon.hpp"
 #include "ganglion/neurons/dendrite/dendrite.hpp"
-#include "cell/structure/basolateral_base/synaptic_gap/synaptic_gap.hpp"
+#include "cell/structure/attachements/synaptic_gap/synaptic_gap.hpp"
 
 /**
  * @brief Abstract base class for all neural connections attached to a cell
@@ -31,6 +31,7 @@ public:
     virtual float getPostsynapticPotential() const = 0;
 
     const std::string& getConnectionType() const { return connection_type_; }
+    const std::string& getName() const { return connection_type_; }
     bool isAfferent() const { return is_afferent_; }
     bool isMyelinated() const { return is_myelinated_; }
     float getConductionVelocity() const { return conduction_velocity_mps_; }
@@ -142,7 +143,6 @@ public:
         : NerveConnection("Medial Olivocochlear Efferent Feedback", false, true, 18.0f) {}
 
     bool stepTransmission(SynapticGap& gap) override {
-        // Efferent release modulates/hyperpolarizes target cell via alpha-9 ACh receptors
         if (active_) {
             ach_release_uM_ = 50.0f;
         } else {

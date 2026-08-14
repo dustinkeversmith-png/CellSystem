@@ -1,133 +1,150 @@
 #pragma once
-#include "cell/structure/apical_surface/steriocilia/METChannel/met_channel.hpp"
+#include "cell/structure/cell_structural_component.hpp"
 #include "geometry/uv_coords.hpp"
+#include "math/uv_math.hpp"
 #include <vector>
-#include <numeric>
+#include <memory>
 #include <cmath>
+#include <algorithm>
+#include <string>
 
 /**
- * @brief Individual stereocilium with height, stiffness, and MET channel apparatus.
+ * @brief Individual stereocilium structural component with localized UV positioning,
+ * mechanotransduction (MET) channel, tip link mechanics, and internal actin microfilament density.
  */
-class Steriocilia {
+class Steriocilia : public CellStructuralComponent {
 private:
-    float height_{1.0f};          // Relative height [0.0, 1.0] (graded within hair bundle)
-    float stiffness_{1.0f};       // Mechanical stiffness
-    UVPoint position_{0.5f, 0.5f};// Local UV position on apical surface [0.0, 1.0]
-    float current_deflection_{0.0f};
-    TipLink tip_link_{};
-    METChannel met_channel_{};
+    UVPoint relative_position_{0.5f, 0.5f}; // UV coordinate on the apical cuticular plate
+    float height_um_{2.5f};                 // Height of the stereocilium (1-8 um)
+    float radius_um_{0.1f};                 // Diameter ~200 nm
+    float stiffness_N_per_m_{0.002f};       // Bundle mechanical stiffness
+    float actin_density_{1.0f};             // Cytoskeletal F-actin microfilament core density
+
+    // MET Channel Mechanics
+    float tip_link_tension_pN_{0.0f};
+    float open_probability_{0.15f};         // Resting open probability (~10-15%)
+    float max_met_conductance_nS_{0.25f};   // ~250 pS single-channel conductance
+    float displacement_um_{0.0f};           // Current mechanical deflection
 
 public:
-    Steriocilia() = default;
-    Steriocilia(float height, float stiffness, const UVPoint& pos)
-        : height_(height), stiffness_(stiffness), position_(pos) {}
-
-    void setHeight(float height) { height_ = height; }
-    void setStiffness(float stiffness) { stiffness_ = stiffness; }
-    void setPosition(float u, float v) { position_ = UVPoint(u, v); }
-
-    void attach(const TipLink& tip_link) {
-        tip_link_ = tip_link;
+    Steriocilia() : CellStructuralComponent("Stereocilium", UVBounds(0.0f, 0.0f, 1.0f, 1.0f), "attachment") {
+        attributes_.setCategory("steriocilia");
     }
+
+    Steriocilia(const UVPoint& pos, float height, float stiffness = 0.002f, float actin_density = 1.0f)
+        : CellStructuralComponent("Stereocilium", UVBounds(pos.u - 0.02f, pos.v - 0.02f, pos.u + 0.02f, pos.v + 0.02f), "attachment"),
+          relative_position_(pos), height_um_(height), stiffness_N_per_m_(stiffness), actin_density_(actin_density) {
+        attributes_.setCategory("steriocilia");
+    }
+
+    bool hasHairs() const override { return true; }
+    size_t getHairCount() const override { return 1; }
 
     /**
-     * @brief Deflect the stereocilium by a mechanical shear force or displacement
+     * @brief Deflect the stereocilium using the continuous UV-Z spatial displacement field
      */
-    void deflect(float displacement) {
-        if (displacement <= 0.001f) {
-            current_deflection_ = 0.0f;
-            tip_link_.reset();
-            met_channel_.reset();
-            return;
-        }
-        current_deflection_ = displacement / std::max(0.1f, stiffness_);
-        tip_link_.stretch(current_deflection_);
-        met_channel_.updateFromTipLink(tip_link_);
+    void deflect(const UVZFunction& uvz_func) override {
+        float norm_z = std::clamp(height_um_ / 10.0f, 0.1f, 1.0f);
+        displacement_um_ = uvz_func.evaluate(relative_position_.u, relative_position_.v, norm_z);
+
+        float x_effective = displacement_um_ * std::sqrt(actin_density_);
+        float delta_x = (x_effective - 0.04f) / 0.025f;
+        open_probability_ = 1.0f / (1.0f + std::exp(-delta_x));
+        open_probability_ = std::clamp(open_probability_, 0.0f, 1.0f);
+
+        tip_link_tension_pN_ = stiffness_N_per_m_ * displacement_um_ * 1e6f;
     }
 
-    void reset() {
-        current_deflection_ = 0.0f;
-        tip_link_.reset();
-        met_channel_.reset();
+    float computeConductance_nS() const override {
+        return max_met_conductance_nS_ * open_probability_;
     }
 
-    float getHeight() const { return height_; }
-    float getStiffness() const { return stiffness_; }
-    const UVPoint& getPosition() const { return position_; }
-    float getDeflection() const { return current_deflection_; }
-    const TipLink& getTipLink() const { return tip_link_; }
-    const METChannel& getMETChannel() const { return met_channel_; }
-    float getConductance_nS() const { return met_channel_.getConductance_nS(); }
+    float computeTransductionCurrent_pA(float driving_force_mV) const override {
+        return computeConductance_nS() * driving_force_mV;
+    }
+
+    void reset() override {
+        displacement_um_ = 0.0f;
+        open_probability_ = 0.15f;
+        tip_link_tension_pN_ = 0.0f;
+    }
+
+    const UVPoint& getRelativePosition() const { return relative_position_; }
+    float getHeight() const { return height_um_; }
+    float getActinDensity() const { return actin_density_; }
+    void setActinDensity(float density) { actin_density_ = std::max(0.1f, density); }
+    float getDisplacement() const { return displacement_um_; }
+    float getOpenProbability() const { return open_probability_; }
+    float getTipLinkTension() const { return tip_link_tension_pN_; }
 };
 
 /**
- * @brief Sensory bundle of stereocilia arranged on a hair cell's apical surface.
+ * @brief Composite stereocilia patch / hair bundle holding a staircase array of stereocilia.
  */
-class SteriociliaPatch {
+class SteriociliaPatch : public CellStructuralComponent {
 private:
-    std::vector<Steriocilia> cilia_bundle_{};
-    float bundle_deflection_{0.0f};
+    float min_height_um_{1.5f};
+    float max_height_um_{5.5f};
+    float actin_density_{1.0f};
 
 public:
-    SteriociliaPatch() = default;
+    SteriociliaPatch() : CellStructuralComponent("Stereocilia Bundle Patch", UVBounds(0.0f, 0.0f, 1.0f, 1.0f), "attachment") {
+        attributes_.setCategory("steriocilia_patch");
+    }
 
-    SteriociliaPatch(size_t num_cilia, float min_height = 0.8f, float max_height = 1.2f, float stiffness = 4.0f) {
-        cilia_bundle_.reserve(num_cilia);
+    explicit SteriociliaPatch(
+        size_t num_cilia,
+        float min_h = 1.5f,
+        float max_h = 5.5f,
+        float stiffness = 0.002f,
+        float actin_density = 1.0f,
+        const std::string& name = "Stereocilia Bundle Patch"
+    ) : CellStructuralComponent(name, UVBounds(0.0f, 0.0f, 1.0f, 1.0f), "attachment"),
+        min_height_um_(min_h), max_height_um_(max_h), actin_density_(actin_density) {
+        
+        attributes_.setCategory("steriocilia_patch");
+
         for (size_t i = 0; i < num_cilia; ++i) {
             float frac = (num_cilia > 1) ? static_cast<float>(i) / static_cast<float>(num_cilia - 1) : 0.5f;
-            float h = min_height + frac * (max_height - min_height);
-            cilia_bundle_.emplace_back(h, stiffness, UVPoint(frac, 0.5f));
+            float u = 0.15f + 0.70f * frac;
+            float v = 0.20f + 0.60f * frac;
+            float h = min_h + (max_h - min_h) * frac;
+            auto cilia = std::make_shared<Steriocilia>(UVPoint(u, v), h, stiffness, actin_density);
+            attach("steriocilia", "cilia_" + std::to_string(i), cilia);
         }
     }
 
-    void attach(const Steriocilia& cilia) {
-        cilia_bundle_.push_back(cilia);
+    bool hasHairs() const override {
+        return getHairCount() > 0;
     }
 
-    /**
-     * @brief Shears/bends the entire stereocilia bundle (e.g. from tectorial membrane contact)
-     */
-    void deflectBundle(float displacement) {
-        bundle_deflection_ = displacement;
-        for (auto& cilia : cilia_bundle_) {
-            cilia.deflect(displacement);
-        }
+    size_t getHairCount() const override {
+        auto cilia_map = getAttachmentsOfType("steriocilia");
+        return cilia_map ? cilia_map->size() : 0;
     }
 
-    void Bend() {
-        deflectBundle(1.0f);
-    }
-
-    void reset() {
-        bundle_deflection_ = 0.0f;
-        for (auto& cilia : cilia_bundle_) {
-            cilia.reset();
-        }
+    size_t getCiliaCount() const {
+        return getHairCount();
     }
 
     float computeTotalConductance_nS() const {
-        float total_g = 0.0f;
-        for (const auto& cilia : cilia_bundle_) {
-            total_g += cilia.getConductance_nS();
-        }
-        return total_g;
+        return computeConductance_nS();
     }
 
     float computeTotalInwardCurrent_pA(float driving_force_mV) const {
-        return computeTotalConductance_nS() * driving_force_mV;
+        return computeTransductionCurrent_pA(driving_force_mV);
     }
 
-    float getAverageOpenProbability() const {
-        if (cilia_bundle_.empty()) return 0.0f;
-        float total_p = 0.0f;
-        for (const auto& cilia : cilia_bundle_) {
-            total_p += cilia.getMETChannel().getOpenProbability();
+    void setActinDensity(float density) {
+        actin_density_ = density;
+        auto cilia_map = getAttachmentsOfType("steriocilia");
+        if (cilia_map) {
+            for (auto& [name, comp] : *cilia_map) {
+                auto cilia = std::dynamic_pointer_cast<Steriocilia>(comp);
+                if (cilia) cilia->setActinDensity(density);
+            }
         }
-        return total_p / static_cast<float>(cilia_bundle_.size());
     }
 
-    size_t getCiliaCount() const { return cilia_bundle_.size(); }
-    const std::vector<Steriocilia>& getBundle() const { return cilia_bundle_; }
-    std::vector<Steriocilia>& getBundle() { return cilia_bundle_; }
-    float getBundleDeflection() const { return bundle_deflection_; }
+    float getActinDensity() const { return actin_density_; }
 };

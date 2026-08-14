@@ -2,6 +2,7 @@
 #include "axon_base.hpp"
 #include <vector>
 #include <memory>
+#include <string>
 
 /**
  * @brief Branching Axon Chain with recurrent collaterals and terminal boutons.
@@ -19,9 +20,16 @@ private:
     std::vector<CollateralBranch> collaterals_{};
 
 public:
-    AxonChain(float velocity = 25.0f) : AxonBase("Branching Axon Chain", velocity, 20.0f, 3.0f) {
+    AxonChain(float velocity = 25.0f) : AxonBase("Branching Axon Chain", true, velocity, 20.0f, 3.0f) {
         collaterals_.emplace_back(CollateralBranch{"Primary Target Nucleus", 5.0f});
         collaterals_.emplace_back(CollateralBranch{"Recurrent Inhibitory Interneuron", 1.5f});
+    }
+
+    AxonChain(const std::string& name, size_t collateral_count = 2, float velocity = 25.0f, float length_mm = 20.0f)
+        : AxonBase(name, true, velocity, length_mm, 3.0f) {
+        for (size_t i = 0; i < collateral_count; ++i) {
+            collaterals_.emplace_back(CollateralBranch{"Collateral Target " + std::to_string(i + 1), 3.0f});
+        }
     }
 
     void addCollateral(const std::string& target, float length_mm = 2.0f) {

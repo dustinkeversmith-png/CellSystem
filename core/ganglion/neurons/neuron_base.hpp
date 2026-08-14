@@ -9,30 +9,48 @@
 #include "geometry/uv_coords.hpp"
 #include "ganglion/neurons/peripherals/peripheral_base.hpp"
 #include "ganglion/neurons/peripherals/dendrite_branch.hpp"
+#include "ganglion/neurons/dendrite/dendrite.hpp"
 #include "ganglion/neurons/axon/axon_base.hpp"
 #include "ganglion/neurons/axon/myelinated_axon.hpp"
-#include "cell/structure/basolateral_base/synaptic_gap/synaptic_gap.hpp"
+#include "cell/structure/attachements/synaptic_gap/synaptic_gap.hpp"
 
 /**
- * @brief Polymorphic base class for all Neurons and Glial Cells in the nervous system.
+ * @brief Unified Polymorphic base class for all Neurons and Glial Cells in the nervous system.
  * Inherits from Cell (giving the soma full DNA, Nucleus, Ribosomes, Mitochondria, and ATP bioenergetics),
  * while managing modular peripheral dendritic arbors, spines, glial tentacles, and axon chains.
+ * Integrates specialized glial and neuronal routines into the base interface for seamless polymorphic passing.
  */
 class NeuronBase : public Cell {
 protected:
-    std::string neuron_class_name_{"Neuron"};
+    std::string neuron_type_{"SensoryNeuron"}; // e.g. "SensoryNeuron", "MotorNeuron", "PyramidalNeuron", "Astrocyte", "Microglia", "BetzCell", "BipolarNeuron"
+    std::string neuron_role_{"sensory"};       // e.g. "sensory", "motor", "projection", "homeostatic_macroglia", "immune_microglia"
+    
     float axon_hillock_potential_mV_{-65.0f};
     float resting_potential_mV_{-65.0f};
+
     std::vector<std::shared_ptr<PeripheralProcessBase>> peripherals_{};
     std::shared_ptr<AxonBase> axon_{std::make_shared<MyelinatedAxon>()};
+
+    // Glial Specialization State (Astrocyte / Microglia)
+    float buffered_k_mM_{0.0f};
+    float cleared_glutamate_uM_{0.0f};
+    float intracellular_ca_uM_{0.1f};
+    std::string microglia_state_{"RAMIFIED"};
+    int phagocytosed_debris_{0};
 
 public:
     NeuronBase() : Cell("Generic Neuron", UVPoint(0.0f, 0.0f)) {}
 
     explicit NeuronBase(const std::string& name, const UVPoint& pos = UVPoint(0.0f, 0.0f))
-        : Cell(name, pos), neuron_class_name_(name) {}
+        : Cell(name, pos) {}
 
     virtual ~NeuronBase() = default;
+
+    void setNeuronType(const std::string& type) { neuron_type_ = type; }
+    const std::string& getNeuronType() const { return neuron_type_; }
+
+    void setNeuronRole(const std::string& role) { neuron_role_ = role; }
+    const std::string& getNeuronRole() const { return neuron_role_; }
 
     void addPeripheral(std::shared_ptr<PeripheralProcessBase> peripheral) {
         if (peripheral) peripherals_.push_back(peripheral);
@@ -93,9 +111,56 @@ public:
         }
     }
 
-    void reset() {
+    // =========================================================================
+    // Integrated Glial & Homeostatic Capabilities (Astrocyte & Microglia)
+    // =========================================================================
+
+    virtual float bufferExtracellularPotassium(float extracellular_k_mM) {
+        if (extracellular_k_mM > 3.0f) {
+            float excess = extracellular_k_mM - 3.0f;
+            buffered_k_mM_ += excess * 4.0f;
+            return buffered_k_mM_;
+        }
+        return 0.0f;
+    }
+
+    virtual float clearSynapticGlutamate(float synaptic_glutamate_uM) {
+        cleared_glutamate_uM_ += synaptic_glutamate_uM;
+        intracellular_ca_uM_ = 0.1f + (synaptic_glutamate_uM / 150.0f);
+        return cleared_glutamate_uM_;
+    }
+
+    virtual void activateMicroglia(float danger_signal_atp_uM) {
+        if (danger_signal_atp_uM > 20.0f) {
+            microglia_state_ = "AMOEBOID / PHAGOCYTIC";
+        } else if (danger_signal_atp_uM > 2.0f) {
+            microglia_state_ = "RAMIFIED (Primed Motile)";
+        } else {
+            microglia_state_ = "RAMIFIED";
+        }
+    }
+
+    virtual int phagocytoseDebris(int debris_units) {
+        if (microglia_state_ != "RAMIFIED") {
+            phagocytosed_debris_ += debris_units;
+        }
+        return phagocytosed_debris_;
+    }
+
+    float getBufferedPotassium() const { return buffered_k_mM_; }
+    float getClearedGlutamate() const { return cleared_glutamate_uM_; }
+    float getIntracellularCalcium() const { return intracellular_ca_uM_; }
+    const std::string& getMicrogliaState() const { return microglia_state_; }
+    int getPhagocytosedDebris() const { return phagocytosed_debris_; }
+
+    virtual void reset() {
         Cell::reset();
         axon_hillock_potential_mV_ = resting_potential_mV_;
+        buffered_k_mM_ = 0.0f;
+        cleared_glutamate_uM_ = 0.0f;
+        intracellular_ca_uM_ = 0.1f;
+        microglia_state_ = "RAMIFIED";
+        phagocytosed_debris_ = 0;
         for (auto& p : peripherals_) {
             p->reset();
         }
@@ -103,5 +168,5 @@ public:
     }
 
     float getAxonHillockPotential() const { return axon_hillock_potential_mV_; }
-    const std::string& getNeuronClassName() const { return neuron_class_name_; }
+    const std::string& getNeuronClassName() const { return neuron_type_; }
 };
