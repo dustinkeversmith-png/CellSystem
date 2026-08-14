@@ -71,6 +71,15 @@ private:
 public:
     SteriociliaPatch() = default;
 
+    SteriociliaPatch(size_t num_cilia, float min_height = 0.8f, float max_height = 1.2f, float stiffness = 4.0f) {
+        cilia_bundle_.reserve(num_cilia);
+        for (size_t i = 0; i < num_cilia; ++i) {
+            float frac = (num_cilia > 1) ? static_cast<float>(i) / static_cast<float>(num_cilia - 1) : 0.5f;
+            float h = min_height + frac * (max_height - min_height);
+            cilia_bundle_.emplace_back(h, stiffness, UVPoint(frac, 0.5f));
+        }
+    }
+
     void attach(const Steriocilia& cilia) {
         cilia_bundle_.push_back(cilia);
     }

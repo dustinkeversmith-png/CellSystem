@@ -1,5 +1,5 @@
 #pragma once
-#include "ganglion/neurons/dendrite/receptors/ampa_receptor.hpp"
+#include "ganglion/neurons/receptors/ampa_receptor.hpp"
 #include "cell/structure/basolateral_base/synaptic_gap/synaptic_gap.hpp"
 #include <algorithm>
 
@@ -9,7 +9,7 @@
  */
 class Dendrite {
 private:
-    AMPAReceptor ampa_receptor_{};
+    AMPAReceptor ampa_receptor_{4.0f};
     float resting_potential_mV_{-65.0f}; // Resting potential
     float membrane_potential_mV_{-65.0f};
     float leak_conductance_nS_{0.5f};    // Resting leak conductance
@@ -23,7 +23,7 @@ public:
      */
     void sampleSynapse(SynapticGap& gap) {
         float glutamate_uM = gap.getGlutamateConcentration_uM();
-        ampa_receptor_.updateGlutamate(glutamate_uM);
+        ampa_receptor_.updateAgonist(glutamate_uM);
 
         float g_ampa = ampa_receptor_.getConductance_nS();
         

@@ -7,18 +7,20 @@
 #include "cell/dna/dna.hpp"
 #include "cell/nucleus/mitochondria/mitochondria.hpp"
 #include "cell/nucleus/ribosome/ribosome.hpp"
+#include "cell/nucleus/nucleolus/nucleolus.hpp"
+#include "cell/nucleus/nuclear_envelope.hpp"
 
 /**
  * @brief Cell Nucleus: Master regulatory organelle governing genomic transcription,
- * ribosomal translation, and mitochondrial bioenergetics.
+ * nucleolar ribosome biogenesis, nuclear envelope remodeling, and mitochondrial bioenergetics.
  */
 class CellNucleus {
 private:
     std::string name_{"Cell Nucleus"};
     std::vector<CellNucleusReceptor> receptors_{};
-    
     DNA dna_{};
-
+    Nucleolus nucleolus_{};
+    NuclearEnvelope envelope_{};
     std::vector<Mitochondria> mitochondria_network_{};
     std::vector<Ribosome> ribosomes_{};
     std::vector<Protein> synthesized_proteins_{};
@@ -34,7 +36,7 @@ public:
         receptors_.emplace_back("Pou4f3");
         receptors_.emplace_back("PGC-1alpha"); // Master regulator of mitochondrial biogenesis
 
-        // Initialize default mitochondrial network (~4-8 mitochondria per hair cell active zone)
+        // Initialize default mitochondrial network (~4-8 mitochondria per sensory cell)
         mitochondria_network_.emplace_back("Apical Mitochondrion 1", 1.0f);
         mitochondria_network_.emplace_back("Sub-Cuticular Mitochondrion 2", 1.2f);
         mitochondria_network_.emplace_back("Perinuclear Mitochondrion 3", 1.4f);
@@ -64,7 +66,6 @@ public:
         std::vector<Protein> new_proteins;
         if (ribosomes_.empty()) return new_proteins;
 
-        // Distribute translation load across ribosomal clusters
         for (auto& ribo : ribosomes_) {
             ribo.translate(transcript, available_atp_uM, new_proteins);
         }
@@ -106,6 +107,18 @@ public:
         mitochondria_network_.emplace_back("Biogenesis Mitochondrion " + std::to_string(count), 1.1f);
     }
 
+    /**
+     * @brief Nucleolus biogenesis: synthesize rRNA and assemble new ribosomes
+     */
+    int produceNewRibosomesInNucleolus(float& available_atp_uM, int count = 2) {
+        nucleolus_.transcribeAndProcessRRNA(available_atp_uM, 1.0f);
+        auto new_ribos = nucleolus_.assembleRibosomes(available_atp_uM, count);
+        for (auto& r : new_ribos) {
+            ribosomes_.push_back(r);
+        }
+        return static_cast<int>(new_ribos.size());
+    }
+
     void reset() {
         for (auto& mito : mitochondria_network_) {
             mito.reset();
@@ -113,6 +126,7 @@ public:
         for (auto& ribo : ribosomes_) {
             ribo.reset();
         }
+        nucleolus_.reset();
         synthesized_proteins_.clear();
         transcription_events_ = 0;
         translation_events_ = 0;
@@ -120,6 +134,10 @@ public:
 
     DNA& getDNA() { return dna_; }
     const DNA& getDNA() const { return dna_; }
+    Nucleolus& getNucleolus() { return nucleolus_; }
+    const Nucleolus& getNucleolus() const { return nucleolus_; }
+    NuclearEnvelope& getEnvelope() { return envelope_; }
+    const NuclearEnvelope& getEnvelope() const { return envelope_; }
     std::vector<Mitochondria>& getMitochondriaNetwork() { return mitochondria_network_; }
     const std::vector<Mitochondria>& getMitochondriaNetwork() const { return mitochondria_network_; }
     std::vector<Ribosome>& getRibosomes() { return ribosomes_; }

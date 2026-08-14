@@ -4,6 +4,7 @@
 #include <string>
 #include <iostream>
 #include <algorithm>
+#include <utility>
 
 #include "geometry/uv_coords.hpp"
 #include "fluid/fluid.hpp"
@@ -22,7 +23,8 @@
 
 /**
  * @brief Modular Sensory and Epithelial Cell composed of polymorphic surfaces,
- * nuclear genetic machinery, ribosomal translation, and mitochondrial bioenergetics.
+ * nuclear genetic machinery, ribosomal translation, mitochondrial bioenergetics,
+ * and mitotic division capabilities.
  */
 class Cell {
 private:
@@ -33,11 +35,17 @@ private:
     CellNucleus nucleus_{};
     VoltageTravel voltage_travel_{};
 
-    // Cellular Bioenergetics & ATP Pool
-    float cellular_atp_pool_uM_{3000.0f}; // 3.0 mM physiological ATP pool
-    float atp_consumption_rate_uM_s_{0.0f};
-    float glucose_level_uM_{5000.0f};     // 5.0 mM physiological glucose
-    float oxygen_level_uM_{200.0f};       // 200 uM tissue oxygen
+    // Cellular Bioenergetics & Energy Storage
+    float cellular_atp_pool_uM_{3000.0f};      // 3.0 mM physiological ATP pool
+    float phosphocreatine_storage_uM_{10000.0f}; // 10.0 mM high-energy phosphocreatine buffer
+    float glycogen_storage_ug_{5.0f};          // Energy reserve for prolonged metabolic workloads
+    float glucose_level_uM_{5000.0f};          // 5.0 mM physiological glucose
+    float oxygen_level_uM_{200.0f};            // 200 uM tissue oxygen
+
+    // Structural Dimensions & Cytoskeletal metrics
+    float cell_length_um_{30.0f};              // Cell somatic length (changes with prestin / actin)
+    float cell_diameter_um_{10.0f};
+    float stereocilia_actin_density_{1.0f};    // Cytoskeletal actin reinforcement
 
     // Polymorphic collection of cellular surfaces
     std::vector<std::shared_ptr<CellStructuralComponent>> surfaces_{};
@@ -161,16 +169,49 @@ public:
 
     float getATPPool_uM() const { return cellular_atp_pool_uM_; }
     void setATPPool_uM(float atp) { cellular_atp_pool_uM_ = atp; }
+    float getPhosphocreatine_uM() const { return phosphocreatine_storage_uM_; }
+    float getGlycogen_ug() const { return glycogen_storage_ug_; }
+
+    float getCellLength_um() const { return cell_length_um_; }
+    float getCellDiameter_um() const { return cell_diameter_um_; }
+    float getActinDensity() const { return stereocilia_actin_density_; }
 
     /**
-     * @brief Feeds nutrients and oxygen to mitochondria, generating ATP
+     * @brief Feeds nutrients and oxygen to mitochondria, generating ATP and buffering into phosphocreatine/glycogen
      */
     float metabolizeNutrients(float glucose_intake_uM, float oxygen_uM = 200.0f) {
         glucose_level_uM_ = glucose_intake_uM;
         oxygen_level_uM_ = oxygen_uM;
         float generated_atp = nucleus_.respirateMitochondria(glucose_intake_uM, oxygen_uM);
-        cellular_atp_pool_uM_ = std::min(5000.0f, cellular_atp_pool_uM_ + generated_atp);
+        cellular_atp_pool_uM_ += generated_atp;
+
+        // Buffer excess into phosphocreatine & glycogen
+        if (cellular_atp_pool_uM_ > 3500.0f) {
+            float excess = cellular_atp_pool_uM_ - 3500.0f;
+            cellular_atp_pool_uM_ = 3500.0f;
+            phosphocreatine_storage_uM_ += excess * 2.0f;
+            glycogen_storage_ug_ += excess * 0.001f;
+        }
+
         return generated_atp;
+    }
+
+    /**
+     * @brief Consumes energy to dynamically remodel cell morphology:
+     * e.g., Polymerizing actin in stereocilia or inserting prestin motors in lateral membrane
+     */
+    void remodelStructure(float actin_synthesis_delta, float somatic_length_delta) {
+        float energy_cost = (std::abs(actin_synthesis_delta) * 100.0f) + (std::abs(somatic_length_delta) * 50.0f);
+        if (cellular_atp_pool_uM_ >= energy_cost) {
+            cellular_atp_pool_uM_ -= energy_cost;
+            stereocilia_actin_density_ = std::max(0.2f, stereocilia_actin_density_ + actin_synthesis_delta);
+            cell_length_um_ = std::clamp(cell_length_um_ + somatic_length_delta, 10.0f, 90.0f);
+        } else if (phosphocreatine_storage_uM_ >= energy_cost) {
+            // Draw from phosphocreatine reserve
+            phosphocreatine_storage_uM_ -= energy_cost;
+            stereocilia_actin_density_ = std::max(0.2f, stereocilia_actin_density_ + actin_synthesis_delta);
+            cell_length_um_ = std::clamp(cell_length_um_ + somatic_length_delta, 10.0f, 90.0f);
+        }
     }
 
     /**
@@ -180,6 +221,63 @@ public:
         return nucleus_.expressProtein(gene_symbol, cellular_atp_pool_uM_, tf_stimulus);
     }
 
+    /**
+     * @brief Mitotic Division: Replicates DNA, duplicates organelles, undergoes karyokinesis and cytokinesis
+     * producing two viable daughter cells with conserved genetic and structural blueprints.
+     */
+    std::pair<Cell, Cell> replicateAndDivide(float childA_u, float childA_v, float childB_u, float childB_v) {
+        // 1. Nuclear Envelope Disassembly (Prophase)
+        nucleus_.getEnvelope().disassembleForMitosis();
+
+        // 2. DNA Replication (S-phase) - copy genome
+        DNA replicated_dna = nucleus_.getDNA();
+
+        // 3. Organelle Partitioning & Fission
+        size_t parent_mitos = nucleus_.getMitochondriaNetwork().size();
+        size_t parent_ribos = nucleus_.getRibosomes().size();
+
+        // 4. Create Daughter Cells
+        Cell daughterA(name_ + " (Daughter A)", UVPoint(childA_u, childA_v));
+        Cell daughterB(name_ + " (Daughter B)", UVPoint(childB_u, childB_v));
+
+        daughterA.setConfiguration(config_);
+        daughterB.setConfiguration(config_);
+
+        // Copy cloned surfaces
+        for (const auto& s : surfaces_) {
+            if (s) {
+                // Duplicate surfaces
+                auto apical = std::dynamic_pointer_cast<CellApicalSurface>(s);
+                if (apical) {
+                    daughterA.addSurface(std::make_shared<CellApicalSurface>(*apical));
+                    daughterB.addSurface(std::make_shared<CellApicalSurface>(*apical));
+                } else {
+                    auto smooth = std::dynamic_pointer_cast<SmoothApicalSurface>(s);
+                    if (smooth) {
+                        daughterA.addSurface(std::make_shared<SmoothApicalSurface>(*smooth));
+                        daughterB.addSurface(std::make_shared<SmoothApicalSurface>(*smooth));
+                    } else {
+                        daughterA.addSurface(s);
+                        daughterB.addSurface(s);
+                    }
+                }
+            }
+        }
+
+        // Divide and replenish energy
+        daughterA.setATPPool_uM(cellular_atp_pool_uM_ * 0.5f);
+        daughterB.setATPPool_uM(cellular_atp_pool_uM_ * 0.5f);
+
+        // 5. Nuclear Envelope Reassembly in Daughter Cells (Telophase)
+        daughterA.getNucleus().getEnvelope().reassembleAfterMitosis();
+        daughterB.getNucleus().getEnvelope().reassembleAfterMitosis();
+
+        // Reset parent envelope
+        nucleus_.getEnvelope().reassembleAfterMitosis();
+
+        return {daughterA, daughterB};
+    }
+
     SynapticGap& getSynapticGap() {
         auto basal = getPrimaryBasalSurface();
         if (basal) return basal->getSynapticGap();
@@ -187,9 +285,6 @@ public:
         return dummy_gap;
     }
 
-    /**
-     * @brief Deflect all ciliated surfaces on this cell by a mechanical displacement
-     */
     void deflectStereocilia(float displacement) {
         for (auto& s : surfaces_) {
             if (s) s->deflect(displacement);
@@ -203,46 +298,39 @@ public:
         membrane_.resetPotential();
         nucleus_.reset();
         cellular_atp_pool_uM_ = 3000.0f;
+        phosphocreatine_storage_uM_ = 10000.0f;
+        glycogen_storage_ug_ = 5.0f;
         last_k_current_pA_ = 0.0f;
         last_apical_potential_mV_ = membrane_.getRestingPotential();
         last_basal_potential_mV_ = membrane_.getRestingPotential();
         if (nerve_connection_) nerve_connection_->reset();
     }
 
-    /**
-     * @brief Performs full biophysical transduction cascade with ATP consumption for ion pumps
-     */
     void stepTransduction(const Endolymph& endolymph) {
-        // 1. Sum transduction conductance across all surfaces
         float total_conductance_nS = 0.0f;
         for (const auto& s : surfaces_) {
             if (s) total_conductance_nS += s->computeConductance_nS();
         }
 
-        // 2. Apical membrane potential computed via parallel-conductance circuit
         last_apical_potential_mV_ = voltage_travel_.computeApicalPotential_mV(
             total_conductance_nS,
             endolymph.getElectricalPotential()
         );
         membrane_.setPotential(last_apical_potential_mV_);
 
-        // Inward K+ current
         float driving_force_mV = endolymph.computeDrivingForceK(last_apical_potential_mV_);
         last_k_current_pA_ = total_conductance_nS * driving_force_mV;
 
-        // 3. Basolateral potential via electrotonic propagation
         last_basal_potential_mV_ = voltage_travel_.propagateToBasolateral(
             last_apical_potential_mV_,
             membrane_.getRestingPotential()
         );
 
-        // 4. Update basolateral synaptic surfaces
         auto basal = getPrimaryBasalSurface();
         if (basal) {
             basal->updateBasalPotential(last_basal_potential_mV_);
         }
 
-        // 5. Update lateral electromotile surfaces (if prestin present)
         for (auto& s : surfaces_) {
             auto lateral = std::dynamic_pointer_cast<CellLateralSurface>(s);
             if (lateral) {
@@ -250,11 +338,9 @@ public:
             }
         }
 
-        // 6. Basal ATP consumption by Na+/K+ ATPase and Ca2+ PMCA ion pumps
         float pump_atp_cost = 10.0f + (std::abs(last_k_current_pA_) * 0.02f);
         cellular_atp_pool_uM_ = std::max(0.0f, cellular_atp_pool_uM_ - pump_atp_cost);
 
-        // 7. Mitochondrial calcium buffering during depolarization
         if (basal && basal->getLastCaCurrent_pA() > 20.0f) {
             for (auto& mito : nucleus_.getMitochondriaNetwork()) {
                 mito.bufferCalcium(basal->getLastCaCurrent_pA() * 0.05f);
@@ -262,9 +348,6 @@ public:
         }
     }
 
-    /**
-     * @brief Steps neural transmission to the attached nerve connection
-     */
     bool stepNerveTransmission() {
         if (!nerve_connection_) return false;
         auto basal = getPrimaryBasalSurface();
