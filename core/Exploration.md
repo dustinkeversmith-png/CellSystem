@@ -2,8 +2,14 @@
 make the object description manual
 make the class and variable, and topology structure
 create a file structure document with templates
+
 identify the modeling and mathematical concerns
 interactions and specificaitons
+
+
+build the vestibular nerve system
+
+
 
 
 ear biology simulator
